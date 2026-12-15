@@ -19,6 +19,7 @@ body.cloudy{--bg1:#4d7d84;--bg2:#2e565e;--bg3:#1d3a40}
 body.night{--bg1:#123a5c;--bg2:#0a2742;--bg3:#051627;--gold:#f2d492}
 html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 body{
+  display:block;
   font-family:'MV Faseyha',system-ui,-apple-system,'Segoe UI',sans-serif;
   color:var(--ink); min-height:100dvh; overflow-x:hidden;
   background:linear-gradient(165deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%);
@@ -32,7 +33,7 @@ body[dir=ltr]{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 .chain{position:fixed;bottom:-40px;inset-inline-start:-30px;width:300px;height:420px;pointer-events:none;opacity:.4;z-index:0}
 .chain path{fill:none;stroke:rgba(253,246,227,.25);stroke-dasharray:2 8;stroke-width:1.4}
 .chain circle{fill:rgba(253,246,227,.55)}
-.wrap{position:relative;z-index:1;width:min(1180px,100%);margin-left:auto;margin-right:auto}
+.wrap{display:block;position:relative;z-index:1;width:min(1180px,100%);max-width:1180px;margin-inline:auto}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-size:26px;font-weight:700}
 .brand small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-dim);letter-spacing:2.5px;text-transform:uppercase}
@@ -152,6 +153,8 @@ body.map-lock{overflow:hidden}
 }
 @media(min-width:900px){
   body{padding:34px 44px 52px}
+  .wrap{width:min(1180px,100%)}
+  .top,.search,.hero,.stats,section,.links,.safety,.foot{width:100%}
   .brand{font-size:31px}
   .search{margin-top:24px}
   .search input,.search button{padding:14px 20px}
