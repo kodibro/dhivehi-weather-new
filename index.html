@@ -109,6 +109,40 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
 .links a span{color:var(--ink-dim);font-size:14.5px;line-height:1.6}
 .safety{margin-top:26px;border-top:2px solid var(--gold);padding-top:14px;font-size:16px;line-height:1.8}
 .foot{margin-top:16px;color:var(--ink-dim);font-size:13.5px;line-height:1.7}
+/* Forecast map — Windy (web only), big alone, desktop + mobile */
+.map-modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.map-btn{flex:1 1 12%;font:inherit;font-size:15.5px;color:var(--ink-dim);background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:10px 8px;cursor:pointer;min-height:48px;
+  display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.map-btn:hover{border-color:var(--gold);color:var(--ink)}
+.map-btn.on{background:var(--ink);color:#063b3f;font-weight:700;border-color:var(--ink)}
+.map-box{position:relative;margin-top:14px;height:clamp(420px,64dvh,560px);border:1px solid var(--line);
+  border-radius:20px;overflow:hidden;background:var(--panel)}
+.map-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s ease}
+.map-box.ready iframe{opacity:1}
+.map-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;color:var(--ink-dim);font-size:17px;text-align:center;padding:20px}
+.map-wait .pin{font-size:44px;color:var(--gold);line-height:1}
+.map-box.ready .map-wait{display:none}
+.map-full-btn{position:absolute;top:12px;inset-inline-end:12px;z-index:3;width:48px;height:48px;border-radius:14px;
+  border:1px solid var(--line);background:rgba(4,38,42,.72);color:var(--ink);font-size:21px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+.map-box:fullscreen{height:100%;border-radius:0;border:0}
+.map-box.full{position:fixed;inset:0;z-index:999;height:100dvh;border-radius:0;border:0}
+body.map-lock{overflow:hidden}
+.map-foot{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;margin-top:10px;
+  color:var(--ink-dim);font-size:14.5px;line-height:1.7}
+.map-foot a{color:var(--gold);text-decoration:none}
+@media(min-width:900px){
+  .wrap{max-width:980px}
+  body{padding:26px 28px 44px}
+  .map-box{height:clamp(520px,70vh,640px)}
+  .rain{gap:18px}
+  .rbar{width:44px}
+}
+@media(max-width:760px){
+  .map-btn{flex:1 1 21%;font-size:15px}
+}
 @media(max-width:560px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .stat:nth-child(3){border-inline-start:0}
@@ -117,6 +151,8 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
   .duo>div+div{border-inline-start:0;border-top:1px solid var(--line);padding-inline-start:4px}
   .links{grid-template-columns:1fr}
   .day{grid-template-columns:74px 1fr auto;gap:10px}
+  .map-btn{flex:1 1 29%;white-space:normal;line-height:1.25}
+  .map-box{height:clamp(400px,62dvh,540px);border-radius:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -175,6 +211,27 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
     <div class="note" id="rainNote"></div>
   </section>
   <section>
+    <h2><span data-t="map">ފޯރްކާސްޓް މެޕް</span><span class="en">Forecast map</span></h2>
+    <div class="map-modes" role="group" aria-label="Forecast map modes">
+      <button type="button" class="map-btn on" data-overlay="satellite" data-product="satellite">🛰️ <span data-t="satellite">ސެޓެލައިޓް</span></button>
+      <button type="button" class="map-btn" data-overlay="radar" data-product="radar">📡 <span data-t="radar">ރޭޑަރު</span></button>
+      <button type="button" class="map-btn" data-overlay="rain" data-product="ecmwf">🌧 <span data-t="mRain">ވާރޭ</span></button>
+      <button type="button" class="map-btn" data-overlay="wind" data-product="ecmwf">💨 <span data-t="wind">ވައި</span></button>
+      <button type="button" class="map-btn" data-overlay="clouds" data-product="ecmwf">☁️ <span data-t="mCloud">ވިލާ</span></button>
+      <button type="button" class="map-btn" data-overlay="temp" data-product="ecmwf">🌡 <span data-t="mTemp">ފިނިހޫނުމިން</span></button>
+      <button type="button" class="map-btn" data-overlay="waves" data-product="ecmwf">🌊 <span data-t="mWaves">ރާޅު</span></button>
+    </div>
+    <div class="map-box" id="mapBox">
+      <div class="map-wait"><div class="pin">◎</div><div data-t="mapLoad">މެޕް ލޯޑުވަމުން…</div></div>
+      <iframe id="windyFrame" title="Forecast map — Windy" loading="lazy" scrolling="no" allowfullscreen></iframe>
+      <button type="button" class="map-full-btn" id="mapFullBtn" aria-label="Full-screen map">⛶</button>
+    </div>
+    <div class="map-foot">
+      <span data-t="mapNote">މެޕް ދަމާލައިގެން ބަލައިލައްވާ.</span>
+      <span><span data-t="mapBy">މެޕް:</span> <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a></span>
+    </div>
+  </section>
+  <section>
     <h2><span data-t="seaMoon">ކަނޑު އަދި ހަނދު</span><span class="en">Sea &amp; moon</span></h2>
     <div class="duo">
       <div>
@@ -213,6 +270,9 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
 const T={
  dv:{brand:"ދިވެހި މޫސުން",search:"ހޯދާ",ph:"ރަށް ނުވަތަ ސިޓީ ހޯއްދަވާ",wind:"ވައި",gust:"ވިލާގަނޑު",
   humidity:"ތެތްކަން",rainNow:"ވާރޭ މިހާރު",rain6:"ކުރިޔަށް އޮތް 6 ގަޑިއިރުގެ ވާރޭ",
+  map:"ފޯރްކާސްޓް މެޕް",satellite:"ސެޓެލައިޓް",radar:"ރޭޑަރު",mRain:"ވާރޭ",mCloud:"ވިލާ",
+  mTemp:"ފިނިހޫނުމިން",mWaves:"ރާޅު",mapLoad:"މެޕް ލޯޑުވަމުން…",mapNote:"މެޕް ދަމާލައިގެން ބަލައިލައްވާ.",
+  mapBy:"މެޕް:",mapFull:"ފުލް ސްކްރީން މެޕް ހުޅުވާ",mapSmall:"ކުޑަކުރޭ",
   seaMoon:"ކަނޑު އަދި ހަނދު",wave:"ރާޅުގެ އުސްމިން",swell:"ސްވެލް",period:"ރާޅު ދުރުމިން",
   seaTemp:"ކަނޑުގެ ހޫނު",days5:"ކުރިޔަށް އޮތް 5 ދުވަސް",fullApp:"ފުރިހަމަ އެޕް",
   fullAppSub:"ކެމެރާ، މެޕް، އަދި އިތުރު މައުލޫމާތު",chartSub:"ތަންތަން އަދި ބޯއި",
@@ -232,6 +292,9 @@ const T={
   days:["އާދިއްތަ","ހޯމަ","އަންގާރަ","ބުދަ","ބުރާސްފަތި","ހުކުރު","ހޮނިހިރު"]},
  en:{brand:"Dhivehi Weather",search:"Search",ph:"Search island or city",wind:"Wind",gust:"Gust",
   humidity:"Humidity",rainNow:"Rain now",rain6:"Rain · next 6 hours",
+  map:"Forecast map",satellite:"Satellite",radar:"Radar",mRain:"Rain",mCloud:"Clouds",
+  mTemp:"Temperature",mWaves:"Waves",mapLoad:"Loading map…",mapNote:"Drag the map to look around.",
+  mapBy:"Map by",mapFull:"Open full-screen map",mapSmall:"Minimise",
   seaMoon:"Sea & moon",wave:"Wave height",swell:"Swell",period:"Wave period",
   seaTemp:"Sea temperature",days5:"Next 5 days",fullApp:"Full app",
   fullAppSub:"Cameras, map and more detail",chartSub:"Spots & buoys",
@@ -263,6 +326,8 @@ function setLang(l){
   $("langEn").classList.toggle("on",l==="en");
   document.querySelectorAll("[data-t]").forEach(el=>{const k=el.dataset.t; if(T[l][k])el.textContent=T[l][k]});
   $("q").placeholder=T[l].ph;
+  $("windyFrame").title=T[l].map+" — Windy";
+  updateMapBtn();
   if(last)render(last);
 }
 $("langDv").onclick=()=>setLang("dv");
@@ -284,6 +349,7 @@ function moonInfo(date){
 async function fetchJSON(url){const r=await fetch(url); if(!r.ok)throw new Error(r.status); return r.json()}
 async function load(p){
   place=p; localStorage.setItem("dwnew-place",JSON.stringify(p));
+  if(mapLoaded)loadMap();
   $("msg").textContent=T[lang].loading;
   const fUrl="https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m"+
@@ -372,6 +438,79 @@ function gpsLoad(fallback){
     ()=>{if(fallback)fallback();else $("msg").textContent=T[lang].err},{timeout:8000});
 }
 $("gps").onclick=()=>{$("msg").textContent=T[lang].loading;gpsLoad(null)};
+/* Forecast map (Windy, web only): satellite first, all modes one tap away.
+   Whole Maldives in view for local places; follows a searched place elsewhere.
+   Lazy: loads only when scrolled near, so phones don't pay for it up top. */
+let mapMode={overlay:"satellite",product:"satellite"};
+let mapLoaded=false, mapKey="";
+function mapURL(){
+  const lat=place&&place.lat!=null?place.lat:4.1755;
+  const lon=place&&place.lon!=null?place.lon:73.5093;
+  const inMV=lat>-1.5&&lat<8.5&&lon>71.5&&lon<75;
+  const q=new URLSearchParams({
+    lat:inMV?3.3:lat, lon:inMV?73.4:lon, zoom:6, level:"surface",
+    overlay:mapMode.overlay, product:mapMode.product,
+    menu:"", message:"", marker:"true", calendar:"now", pressure:"",
+    type:"map", location:"coordinates", detail:"",
+    detailLat:lat, detailLon:lon,
+    metricWind:"km/h", metricTemp:"°C", radarRange:-1
+  });
+  return "https://embed.windy.com/embed2.html?"+q.toString();
+}
+function loadMap(){
+  const url=mapURL();
+  if(mapLoaded&&url===mapKey)return;
+  mapKey=url; mapLoaded=true;
+  $("windyFrame").src=url;
+}
+$("windyFrame").addEventListener("load",()=>{if(mapLoaded)$("mapBox").classList.add("ready")});
+document.querySelectorAll(".map-btn").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".map-btn").forEach(x=>x.classList.toggle("on",x===b));
+  mapMode={overlay:b.dataset.overlay,product:b.dataset.product};
+  loadMap();
+});
+if("IntersectionObserver" in window){
+  const io=new IntersectionObserver(es=>{
+    if(es.some(e=>e.isIntersecting)){loadMap();io.disconnect()}
+  },{rootMargin:"700px"});
+  io.observe($("mapBox"));
+}else{loadMap()}
+/* Fullscreen toggle: native where it works, full-viewport fallback where not.
+   The same button minimises again — never trapped. */
+function mapIsFull(){
+  return document.fullscreenElement===$("mapBox")||$("mapBox").classList.contains("full");
+}
+function updateMapBtn(){
+  const b=$("mapFullBtn"); if(!b)return;
+  const full=mapIsFull();
+  b.textContent=full?"✕":"⛶";
+  b.setAttribute("aria-label",full?T[lang].mapSmall:T[lang].mapFull);
+  b.title=full?T[lang].mapSmall:T[lang].mapFull;
+}
+$("mapFullBtn").onclick=async()=>{
+  const box=$("mapBox");
+  if(mapIsFull()){
+    box.classList.remove("full"); document.body.classList.remove("map-lock");
+    if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+  }else{
+    loadMap();
+    try{
+      if(box.requestFullscreen)await box.requestFullscreen();
+      else throw new Error("no fullscreen");
+    }catch(e){
+      box.classList.add("full"); document.body.classList.add("map-lock");
+    }
+  }
+  updateMapBtn();
+};
+document.addEventListener("fullscreenchange",updateMapBtn);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("mapBox").classList.contains("full")){
+    $("mapBox").classList.remove("full");
+    document.body.classList.remove("map-lock");
+    updateMapBtn();
+  }
+});
 setLang(lang);
 if(place&&place.lat!=null){load(place)}
 else{gpsLoad(()=>load({name:"Malé",sub:"Maldives",lat:4.1755,lon:73.5093}))}
