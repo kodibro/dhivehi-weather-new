@@ -312,13 +312,15 @@ const T={
   moon:["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"],
   days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]}
 };
-let lang=localStorage.getItem("dwnew-lang")||"dv";
-let place=null; try{place=JSON.parse(localStorage.getItem("dwnew-place")||"null")}catch(e){}
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+ set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang=store.get("dwnew-lang")||"dv";
+let place=null; try{place=JSON.parse(store.get("dwnew-place")||"null")}catch(e){}
 let last=null;
 const $=id=>document.getElementById(id);
 const num=(v,d=0)=>v==null||isNaN(v)?"--":Number(v).toFixed(d);
 function setLang(l){
-  lang=l; localStorage.setItem("dwnew-lang",l);
+  lang=l; store.set("dwnew-lang",l);
   document.documentElement.lang=l;
   document.documentElement.dir=l==="dv"?"rtl":"ltr";
   document.body.dir=l==="dv"?"rtl":"ltr";
@@ -346,10 +348,29 @@ function moonInfo(date){
   const illum=Math.round((1-Math.cos(2*Math.PI*phase))/2*100);
   return{phase,illum,idx:Math.floor(((phase+1/16)%1)*8)};
 }
-async function fetchJSON(url){const r=await fetch(url); if(!r.ok)throw new Error(r.status); return r.json()}
+async function fetchJSON(url,ms=12000){
+  const ctl=("AbortController" in window)?new AbortController():null;
+  const timer=ctl?setTimeout(()=>ctl.abort(),ms):null;
+  try{
+    const r=await fetch(url,ctl?{signal:ctl.signal}:undefined);
+    if(!r.ok){const e=new Error("HTTP "+r.status); e.status=r.status; throw e}
+    return await r.json();
+  }finally{ if(timer)clearTimeout(timer) }
+}
+let loadSeq=0, userChose=false;
+function cachedFor(p){
+  try{
+    const c=JSON.parse(store.get("dwnew-cache")||"null");
+    if(c&&c.p&&Math.abs(c.p.lat-p.lat)<0.01&&Math.abs(c.p.lon-p.lon)<0.01&&c.fc&&c.fc.current)return c;
+  }catch(e){}
+  return null;
+}
 async function load(p){
-  place=p; localStorage.setItem("dwnew-place",JSON.stringify(p));
+  const seq=++loadSeq;
+  place=p; store.set("dwnew-place",JSON.stringify(p));
   if(mapLoaded)loadMap();
+  const cached=cachedFor(p);
+  if(cached){last=cached; render(last)}
   $("msg").textContent=T[lang].loading;
   const fUrl="https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m"+
@@ -358,9 +379,22 @@ async function load(p){
   const mUrl="https://marine-api.open-meteo.com/v1/marine?latitude="+p.lat+"&longitude="+p.lon+
     "&current=wave_height,wave_period,swell_wave_height,sea_surface_temperature&timezone=auto";
   try{
-    const [fc,mar]=await Promise.all([fetchJSON(fUrl),fetchJSON(mUrl).catch(()=>null)]);
+    let fc;
+    try{ fc=await fetchJSON(fUrl) }
+    catch(e1){
+      if(e1&&e1.status===429)throw e1; /* never retry a 429 */
+      await new Promise(r=>setTimeout(r,1500));
+      fc=await fetchJSON(fUrl);
+    }
+    if(!fc||!fc.current||fc.current.temperature_2m==null)throw new Error("no current weather");
+    const mar=await fetchJSON(mUrl).catch(()=>null);
+    if(seq!==loadSeq)return; /* a newer place was chosen meanwhile */
     last={p,fc,mar}; $("msg").textContent=""; render(last);
-  }catch(e){ $("msg").textContent=T[lang].err; }
+    store.set("dwnew-cache",JSON.stringify(last));
+  }catch(e){
+    if(seq!==loadSeq)return;
+    $("msg").textContent=T[lang].err; /* cached numbers stay on screen if we have them */
+  }
 }
 function render(d){
   const t=T[lang], c=d.fc.current, h=d.fc.hourly, daily=d.fc.daily;
@@ -428,16 +462,17 @@ $("searchForm").addEventListener("submit",async e=>{
     const g=await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=1&language=en");
     if(!g.results||!g.results.length){$("msg").textContent=T[lang].notFound;return}
     const r=g.results[0];
+    userChose=true;
     load({name:r.name,sub:r.country||"",lat:r.latitude,lon:r.longitude});
   }catch(err){$("msg").textContent=T[lang].err}
 });
 function gpsLoad(fallback){
   if(!navigator.geolocation){if(fallback)fallback();return}
   navigator.geolocation.getCurrentPosition(
-    pos=>load({name:T[lang].here,sub:"",lat:pos.coords.latitude,lon:pos.coords.longitude}),
+    pos=>{if(!userChose||fallback===null)load({name:T[lang].here,sub:"",lat:pos.coords.latitude,lon:pos.coords.longitude})},
     ()=>{if(fallback)fallback();else $("msg").textContent=T[lang].err},{timeout:8000});
 }
-$("gps").onclick=()=>{$("msg").textContent=T[lang].loading;gpsLoad(null)};
+$("gps").onclick=()=>{userChose=true;$("msg").textContent=T[lang].loading;gpsLoad(null)};
 /* Forecast map (Windy, web only): satellite first, all modes one tap away.
    Whole Maldives in view for local places; follows a searched place elsewhere.
    Lazy: loads only when scrolled near, so phones don't pay for it up top. */
@@ -512,8 +547,15 @@ document.addEventListener("keydown",e=>{
   }
 });
 setLang(lang);
+/* Numbers first, GPS second: load the saved place (or Malé) immediately so the
+   page never sits on "--" waiting for a location permission prompt. If there
+   is no saved place, GPS still runs in the background and takes over when it
+   answers — unless the user has already searched or tapped GPS themselves. */
 if(place&&place.lat!=null){load(place)}
-else{gpsLoad(()=>load({name:"Malé",sub:"Maldives",lat:4.1755,lon:73.5093}))}
+else{
+  load({name:"Malé",sub:"Maldives",lat:4.1755,lon:73.5093});
+  gpsLoad(()=>{});
+}
 setInterval(()=>{if(place)load(place)},15*60*1000);
 </script>
 </body>
