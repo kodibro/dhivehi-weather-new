@@ -31,7 +31,7 @@ body[dir=ltr]{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 .chain{position:fixed;bottom:-40px;inset-inline-start:-30px;width:300px;height:420px;pointer-events:none;opacity:.4;z-index:0}
 .chain path{fill:none;stroke:rgba(253,246,227,.25);stroke-dasharray:2 8;stroke-width:1.4}
 .chain circle{fill:rgba(253,246,227,.55)}
-.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto}
+.wrap{position:relative;z-index:1;width:100%;max-width:720px;margin-inline:auto}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-size:26px;font-weight:700}
 .brand small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-dim);letter-spacing:2.5px;text-transform:uppercase}
@@ -146,12 +146,44 @@ body.map-lock{overflow:hidden}
 .map-foot{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;margin-top:10px;
   color:var(--ink-dim);font-size:14.5px;line-height:1.7}
 .map-foot a{color:var(--gold);text-decoration:none}
+@media(min-width:761px){
+  .map-btn{flex:1 1 0}
+}
 @media(min-width:900px){
-  .wrap{max-width:980px}
-  body{padding:26px 28px 44px}
-  .map-box{height:clamp(520px,70vh,640px)}
-  .rain{gap:18px}
-  .rbar-wrap{height:156px}
+  .wrap{max-width:1180px}
+  body{padding:34px 44px 52px}
+  .brand{font-size:31px}
+  .search{margin-top:24px}
+  .search input,.search button{padding:14px 20px}
+  .hero{margin-top:34px;padding-top:24px}
+  .place{font-size:21px}
+  .place b{font-size:27px}
+  .hero-row{gap:34px}
+  .temp{font-size:clamp(130px,13vw,176px)}
+  .cond{max-width:440px;padding-bottom:24px}
+  .cond .big{font-size:32px}
+  .cond .sub{font-size:17.5px}
+  .stats{margin-top:34px}
+  .stat{padding:22px 14px}
+  .stat .v{font-size:31px}
+  .stat .k{font-size:16px}
+  section{margin-top:46px}
+  h2{font-size:25px}
+  .rain-chart{padding:36px 18px 10px}
+  .rain{gap:24px}
+  .rbar-wrap{height:188px}
+  .rbar{width:min(68px,82%)}
+  .rcol .mm{font-size:19px}
+  .rcol .hr{font-size:16px}
+  .rcol .pc{font-size:14px}
+  .note{font-size:16.5px}
+  .map-box{height:clamp(560px,72vh,680px)}
+  .duo>div{padding:24px 8px}
+  .duo>div+div{padding-inline-start:34px}
+  .big-num{font-size:48px}
+  .day{font-size:18px;padding:16px 4px}
+  .links{gap:16px}
+  .links a{padding:22px}
 }
 @media(max-width:760px){
   .map-btn{flex:1 1 21%;font-size:15px}
