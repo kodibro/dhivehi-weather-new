@@ -264,6 +264,7 @@ body.map-lock{overflow:hidden}
   </nav>
   <p class="safety" data-t="safety">ފޯރްކާސްޓަށްވުރެ އޮފިޝަލް ވޯނިންގަށް އިތުބާރު ކުރައްވާ. MMS އަދި NDMA ގެ އިރުޝާދަށް ތަބާވެ ވަޑައިގަންނަވާ.</p>
   <p class="foot" data-t="foot">މި އެޕް ހަދާފައިވަނީ ހުސް ވަގުތުގައި އުނގެނުމަށްޓަކައި. ކުށްތައް ހުރެދާނެ.</p>
+  <p class="foot" dir="ltr">Weather data: Open-Meteo / MET Norway</p>
 </div>
 <script>
 "use strict";
@@ -357,6 +358,117 @@ async function fetchJSON(url,ms=12000){
     return await r.json();
   }finally{ if(timer)clearTimeout(timer) }
 }
+/* Fallback weather source: MET Norway Locationforecast 2.0 (compact).
+   Used ONLY when the Open-Meteo forecast fetch fails — including its 429
+   daily limit, which is per network, so a whole island/office can be cut
+   off at once and the page would sit on "--". No key needed, CORS is on,
+   and the browser Origin header identifies this site. Do NOT add a custom
+   User-Agent header: that triggers a CORS preflight and the fetch fails.
+   The reply is reshaped into the exact fc shape render() already expects,
+   so nothing else on the page changes. */
+function metCode(symbol){
+  const s=String(symbol||"").replace(/_(day|night|polartwilight)$/,"");
+  if(s.indexOf("thunder")>=0)return 95;
+  if(s.indexOf("heavyrain")===0)return 65;
+  if(s.indexOf("rain")===0)return 63;
+  if(s.indexOf("lightrain")===0)return 61;
+  if(s.indexOf("drizzle")>=0)return 51;
+  if(s==="fog")return 45;
+  if(s==="cloudy")return 3;
+  if(s==="partlycloudy")return 2;
+  if(s==="fair")return 1;
+  if(s==="clearsky")return 0;
+  if(s.indexOf("snow")>=0||s.indexOf("sleet")>=0)return 71;
+  return 3; /* unknown symbol: cloudy is the safe middle */
+}
+function metNext(e){ /* the soonest forecast block MET gave for this hour */
+  const d=e.data||{};
+  return d.next_1_hours||d.next_6_hours||d.next_12_hours||null;
+}
+function metSymbol(e){
+  const n=metNext(e);
+  return n&&n.summary?n.summary.symbol_code||"":"";
+}
+function metPrecip(e){ /* mm in the next hour (6-hour total spread out) */
+  const d=e.data||{};
+  if(d.next_1_hours&&d.next_1_hours.details&&d.next_1_hours.details.precipitation_amount!=null)
+    return d.next_1_hours.details.precipitation_amount;
+  if(d.next_6_hours&&d.next_6_hours.details&&d.next_6_hours.details.precipitation_amount!=null)
+    return d.next_6_hours.details.precipitation_amount/6;
+  return 0;
+}
+function metProb(e){ /* rain chance % — MET may not give it; null is fine */
+  const n=metNext(e);
+  const v=n&&n.details?n.details.probability_of_precipitation:null;
+  return v==null?null:v;
+}
+function metToFc(met){
+  const series=met&&met.properties&&met.properties.timeseries;
+  if(!series||!series.length)throw new Error("no MET weather");
+  /* Current = the latest entry at or before now (first entry if all future) */
+  const now=Date.now();
+  let cur=series[0];
+  for(const e of series){ if(new Date(e.time).getTime()<=now)cur=e; else break; }
+  const inst=(cur.data&&cur.data.instant&&cur.data.instant.details)||{};
+  if(inst.air_temperature==null)throw new Error("no MET current weather");
+  const symbol=metSymbol(cur);
+  const hour=new Date(cur.time).getHours();
+  const isDay=symbol.slice(-6)==="_night"?0
+    :symbol.slice(-4)==="_day"?1
+    :(hour>=6&&hour<=18?1:0); /* rough local daylight if no suffix */
+  const kmh=v=>v==null?null:v*3.6; /* MET wind is m/s, page shows km/h */
+  const hourly={
+    time:series.map(e=>e.time),
+    precipitation:series.map(metPrecip),
+    precipitation_probability:series.map(metProb)
+  };
+  /* Daily: group the timeseries by local date. The day's weather_code is
+     its most severe hour, so a thundery afternoon is not hidden. */
+  const rank=[0,1,2,3,45,51,61,63,65,71,95];
+  const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const todayKey=dateKey(new Date());
+  const byDay=new Map();
+  for(const e of series){
+    const key=dateKey(new Date(e.time));
+    if(key<todayKey)continue; /* first daily row is labelled Today */
+    const det=(e.data&&e.data.instant&&e.data.instant.details)||{};
+    if(det.air_temperature==null)continue;
+    const code=metCode(metSymbol(e)), prob=metProb(e);
+    let day=byDay.get(key);
+    if(!day){day={time:key,min:det.air_temperature,max:det.air_temperature,code:code,prob:null};byDay.set(key,day)}
+    day.min=Math.min(day.min,det.air_temperature);
+    day.max=Math.max(day.max,det.air_temperature);
+    if(rank.indexOf(code)>rank.indexOf(day.code))day.code=code;
+    if(prob!=null)day.prob=day.prob==null?prob:Math.max(day.prob,prob);
+  }
+  const days=[...byDay.values()].slice(0,5);
+  return{
+    current:{
+      temperature_2m:inst.air_temperature,
+      relative_humidity_2m:inst.relative_humidity==null?null:inst.relative_humidity,
+      apparent_temperature:inst.air_temperature, /* MET has no feels-like; approx */
+      is_day:isDay,
+      precipitation:metPrecip(cur),
+      weather_code:metCode(symbol),
+      wind_speed_10m:kmh(inst.wind_speed),
+      wind_direction_10m:inst.wind_from_direction==null?null:inst.wind_from_direction,
+      wind_gusts_10m:kmh(inst.wind_speed_of_gust) /* may be absent -> null -> "--" */
+    },
+    hourly:hourly,
+    daily:{
+      time:days.map(d=>d.time),
+      weather_code:days.map(d=>d.code),
+      temperature_2m_max:days.map(d=>d.max),
+      temperature_2m_min:days.map(d=>d.min),
+      precipitation_probability_max:days.map(d=>d.prob)
+    }
+  };
+}
+async function fetchMET(p){
+  const url="https://api.met.no/weatherapi/locationforecast/2.0/compact?lat="+
+    Number(p.lat).toFixed(4)+"&lon="+Number(p.lon).toFixed(4);
+  return metToFc(await fetchJSON(url)); /* plain fetch, no custom headers */
+}
 let loadSeq=0, userChose=false;
 function cachedFor(p){
   try{
@@ -380,13 +492,22 @@ async function load(p){
     "&current=wave_height,wave_period,swell_wave_height,sea_surface_temperature&timezone=auto";
   try{
     let fc;
-    try{ fc=await fetchJSON(fUrl) }
-    catch(e1){
-      if(e1&&e1.status===429)throw e1; /* never retry a 429 */
-      await new Promise(r=>setTimeout(r,1500));
-      fc=await fetchJSON(fUrl);
+    try{
+      try{ fc=await fetchJSON(fUrl) }
+      catch(e1){
+        if(e1&&e1.status===429)throw e1; /* never retry a 429 */
+        await new Promise(r=>setTimeout(r,1500));
+        fc=await fetchJSON(fUrl);
+      }
+      if(!fc||!fc.current||fc.current.temperature_2m==null)throw new Error("no current weather");
+    }catch(eOpen){
+      /* Open-Meteo failed (429 daily limit included): fall back to
+         MET Norway instead of leaving "--" on screen. If that also
+         fails, the outer catch shows the error as before. The result
+         is cached below exactly like an Open-Meteo result, so reopening
+         the page shows numbers instantly either way. */
+      fc=await fetchMET(p);
     }
-    if(!fc||!fc.current||fc.current.temperature_2m==null)throw new Error("no current weather");
     const mar=await fetchJSON(mUrl).catch(()=>null);
     if(seq!==loadSeq)return; /* a newer place was chosen meanwhile */
     last={p,fc,mar}; $("msg").textContent=""; render(last);
