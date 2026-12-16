@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="dv" dir="rtl">
 <head>
-<!-- playground:wrap-center-1180 -->
+<!-- playground:wrap-no-shift -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ދިވެހި މޫސުން · Dhivehi Weather</title>
@@ -18,23 +18,24 @@ body.rain{--bg1:#33566b;--bg2:#1d3547;--bg3:#12222e;--coral:#ffb35c}
 body.storm{--bg1:#1b2440;--bg2:#10182e;--bg3:#090e1c;--coral:#ffd166}
 body.cloudy{--bg1:#4d7d84;--bg2:#2e565e;--bg3:#1d3a40}
 body.night{--bg1:#123a5c;--bg2:#0a2742;--bg3:#051627;--gold:#f2d492}
-html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
+html{scrollbar-gutter:stable}
+html,body{width:100%;max-width:100%;overflow-x:clip}
 body{
-  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;
+  display:block;
   font-family:'MV Faseyha',system-ui,-apple-system,'Segoe UI',sans-serif;
-  color:var(--ink); min-height:100dvh; overflow-x:hidden;
+  color:var(--ink); min-height:100dvh;
   background:linear-gradient(165deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%);
-  transition:background 1.2s ease; padding:18px 18px 34px;
+  transition:background 1.2s ease; padding:18px 0 34px;
 }
 body[dir=ltr]{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
-.rings{position:fixed;top:-190px;inset-inline-end:-190px;width:520px;height:520px;pointer-events:none;opacity:.55;z-index:0}
+.rings{position:fixed;top:-190px;left:-190px;width:520px;height:520px;pointer-events:none;opacity:.55;z-index:0}
 .rings circle{fill:none;stroke:rgba(253,246,227,.20);stroke-width:1.2}
 .rings .dash{stroke-dasharray:3 7}
 .rings .isle{fill:var(--gold);stroke:none;opacity:.9}
-.chain{position:fixed;bottom:-40px;inset-inline-start:-30px;width:300px;height:420px;pointer-events:none;opacity:.4;z-index:0}
+.chain{position:fixed;bottom:-40px;right:-30px;width:300px;height:420px;pointer-events:none;opacity:.4;z-index:0}
 .chain path{fill:none;stroke:rgba(253,246,227,.25);stroke-dasharray:2 8;stroke-width:1.4}
 .chain circle{fill:rgba(253,246,227,.55)}
-.wrap{display:block;position:relative;z-index:1;width:min(1180px,100%);max-width:1180px;min-width:0;margin-left:auto;margin-right:auto;justify-self:center}
+.wrap{display:block;position:relative;z-index:1;width:min(1180px,calc(100% - 36px));max-width:1180px;min-width:0;margin-left:auto;margin-right:auto}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-size:26px;font-weight:700}
 .brand small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-dim);letter-spacing:2.5px;text-transform:uppercase}
@@ -78,7 +79,8 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
 .rain-chart{position:relative;margin-top:18px;padding:30px 6px 4px;border:1px solid var(--line);border-radius:20px;
   background:linear-gradient(180deg,rgba(127,212,230,.10),rgba(127,212,230,.02) 70%)}
 .rain-scale{position:absolute;top:10px;inset-inline-start:16px;color:var(--ink-dim);font-size:13px;direction:ltr}
-.rain{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end}
+.rain{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;min-height:212px}
+#days{min-height:265px}
 .rcol{text-align:center;min-width:0}
 .rcol .mm{font-family:system-ui,-apple-system,sans-serif;font-size:16.5px;font-weight:800;direction:ltr;line-height:1.2}
 .rcol .mm small{font-size:11px;font-weight:600;color:var(--ink-dim)}
@@ -92,10 +94,10 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
 .rbar.t2{background:linear-gradient(180deg,#5fd0c9,#1d8fa8)}
 .rbar.heavy{background:linear-gradient(180deg,var(--gold),var(--coral))}
 .rcol.peak .rbar{box-shadow:0 0 18px rgba(255,179,92,.45),inset 0 1px 0 rgba(255,255,255,.55)}
-.rcol .hr{font-family:system-ui,-apple-system,sans-serif;font-size:14.5px;font-weight:700;margin-top:9px;direction:ltr;white-space:nowrap}
+.rcol .hr{font-family:system-ui,-apple-system,sans-serif;font-size:14.5px;font-weight:700;margin-top:9px;direction:ltr;white-space:nowrap;max-width:100%;overflow:hidden}
 .rcol.now .hr{color:var(--gold)}
 .rcol .pc{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:rgba(127,212,230,.14);
-  font-family:system-ui,-apple-system,sans-serif;font-size:13px;font-weight:700;color:#bfeaf4;direction:ltr;white-space:nowrap}
+  font-family:system-ui,-apple-system,sans-serif;font-size:13px;font-weight:700;color:#bfeaf4;direction:ltr;white-space:nowrap;max-width:100%;overflow:hidden}
 .note{color:var(--ink-dim);font-size:15px;margin-top:12px;line-height:1.7}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px}
 .duo>div{padding:18px 4px}
@@ -119,7 +121,7 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
 .day .track{flex:1;height:6px;border-radius:99px;background:rgba(253,246,227,.14);position:relative;min-width:60px}
 .day .fill{position:absolute;top:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#7fd4e6,var(--gold),var(--coral))}
 .day .rain-pc{color:#9fd8e8;direction:ltr;font-size:14.5px;min-width:52px;text-align:end}
-.links{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:36px}
+.links{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:36px}
 .links a{text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--panel)}
 .links a b{display:block;font-size:19px;margin-bottom:4px}
 .links a span{color:var(--ink-dim);font-size:14.5px;line-height:1.6}
@@ -129,7 +131,7 @@ h2 .en{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--
 .map-modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .map-btn{flex:1 1 12%;min-width:0;font:inherit;font-size:15.5px;color:var(--ink-dim);background:var(--panel);
   border:1px solid var(--line);border-radius:999px;padding:10px 8px;cursor:pointer;min-height:48px;
-  display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  display:flex;align-items:center;justify-content:center;gap:6px;white-space:normal;line-height:1.25;overflow-wrap:break-word}
 .map-btn:hover{border-color:var(--gold);color:var(--ink)}
 .map-btn.on{background:var(--ink);color:#063b3f;font-weight:700;border-color:var(--ink)}
 .map-box{position:relative;margin-top:14px;height:clamp(420px,64dvh,560px);border:1px solid var(--line);
@@ -153,8 +155,8 @@ body.map-lock{overflow:hidden}
   .map-btn{flex:1 1 0}
 }
 @media(min-width:900px){
-  body{padding:34px 44px 52px}
-  .wrap{width:min(1180px,calc(100vw - 88px));max-width:1180px;margin-left:auto;margin-right:auto;justify-self:center}
+  body{padding:34px 0 52px}
+  .wrap{width:min(1180px,calc(100% - 88px))}
   .top,.search,.hero,.stats,section,.links,.safety,.foot{width:100%}
   .brand{font-size:31px}
   .search{margin-top:24px}
@@ -175,6 +177,7 @@ body.map-lock{overflow:hidden}
   h2{font-size:25px}
   .rain-chart{padding:36px 18px 10px}
   .rain{gap:24px}
+  .rain{min-height:276px}
   .rbar-wrap{height:188px}
   .rbar{width:min(68px,82%)}
   .rcol .mm{font-size:19px}
@@ -204,6 +207,7 @@ body.map-lock{overflow:hidden}
   .map-box{height:clamp(400px,62dvh,540px);border-radius:16px}
   .rain-chart{padding:28px 2px 2px;border-radius:16px}
   .rain{gap:3px}
+  .rain{min-height:188px}
   .rbar-wrap{height:112px}
   .rcol .mm{font-size:14.5px}
   .rcol .hr{font-size:12.5px}
@@ -575,7 +579,8 @@ async function load(p){
 function render(d){
   const t=T[lang], c=d.fc.current, h=d.fc.hourly, daily=d.fc.daily;
   const key=condKey(c.weather_code);
-  document.body.className=(c.is_day===0&&(key==="clear"||key==="cloudy"))?"night":key;
+  document.body.classList.remove("clear","cloudy","fog","drizzle","rain","storm","night");
+  document.body.classList.add((c.is_day===0&&(key==="clear"||key==="cloudy"))?"night":key);
   $("place").textContent=d.p.name;
   $("placeSub").textContent=d.p.sub||"";
   $("temp").textContent=Math.round(c.temperature_2m);
